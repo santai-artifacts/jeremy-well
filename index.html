@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Meal Planner</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #faf8f4;
+      --surface: #ffffff;
+      --surface2: #f3f0ea;
+      --border: #e8e2d9;
+      --accent: #d97541;
+      --accent-light: #fdf0e8;
+      --accent-dark: #b85e2e;
+      --text: #2c2416;
+      --text-muted: #7a6e5f;
+      --green: #4a8c5c;
+      --green-light: #edf6f0;
+      --blue: #3d6fa8;
+      --blue-light: #edf2fb;
+      --breakfast: #f59e0b;
+      --lunch: #10b981;
+      --dinner: #6366f1;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { font-size: 24px; }
+    .logo h1 { font-size: 18px; font-weight: 700; color: var(--text); }
+    .logo span { color: var(--accent); }
+
+    nav { display: flex; gap: 4px; }
+    .nav-btn {
+      padding: 7px 16px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-btn:hover { background: var(--surface2); color: var(--text); }
+    .nav-btn.active { background: var(--accent); color: white; }
+
+    /* TABS */
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    /* PLANNER */
+    .planner-wrap { padding: 24px; max-width: 1200px; margin: 0 auto; }
+
+    .week-nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .week-label { font-size: 16px; font-weight: 600; }
+    .icon-btn {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      transition: all 0.15s;
+    }
+    .icon-btn:hover { background: var(--surface2); }
+
+    .grid-wrap { overflow-x: auto; }
+    .grid {
+      display: grid;
+      grid-template-columns: 100px repeat(7, minmax(130px, 1fr));
+      gap: 6px;
+      min-width: 860px;
+    }
+    .grid-header {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 8px 4px;
+    }
+    .meal-type-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 4px 0;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot-breakfast { background: var(--breakfast); }
+    .dot-lunch { background: var(--lunch); }
+    .dot-dinner { background: var(--dinner); }
+
+    .meal-cell {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      min-height: 80px;
+      padding: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      position: relative;
+    }
+    .meal-cell:hover { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+    .meal-cell.has-meal { border-color: #d4cfc9; }
+    .meal-cell.has-meal:hover { border-color: var(--accent); }
+
+    .meal-cell .meal-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .meal-cell .meal-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 4px;
+    }
+    .meal-tag {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface2);
+      color: var(--text-muted);
+    }
+    .meal-cell .empty-hint {
+      font-size: 11px;
+      color: #c0b8ad;
+      user-select: none;
+    }
+    .meal-cell .clear-btn {
+      position: absolute;
+      top: 4px; right: 4px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: none;
+      background: #e8e2d9;
+      color: var(--text-muted);
+      font-size: 11px;
+      cursor: pointer;
+      display: none;
+      align-items: center; justify-content: center;
+      line-height: 1;
+    }
+    .meal-cell.has-meal:hover .clear-btn { display: flex; }
+    .meal-cell .clear-btn:hover { background: #f87171; color: white; }
+
+    /* MODAL */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 80vh;
+      overflow-y: auto;
+      transform: translateY(10px);
+      transition: transform 0.2s;
+    }
+    .overlay.open .modal { transform: translateY(0); }
+    .modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .modal .subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+
+    .search-box {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 12px;
+      background: var(--bg);
+    }
+    .search-box:focus { border-color: var(--accent); }
+
+    .meal-list { display: flex; flex-direction: column; gap: 6px; }
+    .meal-option {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .meal-option:hover { border-color: var(--accent); background: var(--accent-light); }
+    .meal-option .mo-name { font-size: 14px; font-weight: 600; }
+    .meal-option .mo-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); }
+    .btn-ghost:hover { background: var(--surface2); }
+
+    /* ADD CUSTOM MEAL */
+    .add-custom-form {
+      margin-top: 12px;
+      padding: 14px;
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+    }
+    .add-custom-form.hidden { display: none; }
+    .add-custom-form h3 { font-size: 13px; font-weight: 600; margin-bottom: 10px; color: var(--text-muted); }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-muted); }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      background: var(--bg);
+      font-family: inherit;
+    }
+    .field input:focus, .field textarea:focus { border-color: var(--accent); }
+    .field textarea { resize: vertical; min-height: 64px; }
+
+    /* SHOPPING LIST */
+    .shopping-wrap { padding: 24px; max-width: 800px; margin: 0 auto; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section-header h2 { font-size: 22px; font-weight: 700; }
+    .export-group { display: flex; gap: 8px; }
+
+    .shopping-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .stat { }
+    .stat .val { font-size: 22px; font-weight: 700; color: var(--accent); }
+    .stat .lbl { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+
+    .category-section { margin-bottom: 24px; }
+    .category-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .category-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .ingredient-list { display: flex; flex-direction: column; gap: 4px; }
+    .ingredient-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ingredient-item:hover { background: var(--surface2); }
+    .ingredient-item.checked {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+    .ingredient-item .check {
+      width: 18px; height: 18px;
+      border-radius: 5px;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      transition: all 0.15s;
+    }
+    .ingredient-item.checked .check { background: var(--green); border-color: var(--green); color: white; }
+    .ingredient-item .ing-name { flex: 1; font-size: 14px; }
+    .ingredient-item .ing-amount { font-size: 12px; color: var(--text-muted); }
+    .ingredient-item .ing-source { font-size: 11px; color: var(--accent); background: var(--accent-light); padding: 2px 6px; border-radius: 4px; }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state .es-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+    .empty-state p { font-size: 14px; }
+
+    /* MEAL LIBRARY */
+    .library-wrap { padding: 24px; max-width: 900px; margin: 0 auto; }
+    .library-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .library-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      transition: all 0.15s;
+    }
+    .library-card:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .library-card .lc-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .library-card .lc-cat { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+    .library-card .lc-ings { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+    .lc-actions { display: flex; gap: 6px; margin-top: 12px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+    .tag-breakfast { background: #fef3c7; color: #92400e; }
+    .tag-lunch { background: #d1fae5; color: #065f46; }
+    .tag-dinner { background: #e0e7ff; color: #3730a3; }
+    .tag-any { background: var(--surface2); color: var(--text-muted); }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+      background: #1a1a1a;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 999;
+      transition: transform 0.3s;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 640px) {
+      header { padding: 0 14px; }
+      .planner-wrap, .shopping-wrap, .library-wrap { padding: 14px; }
+      .logo h1 { font-size: 15px; }
+      nav { gap: 2px; }
+      .nav-btn { padding: 6px 10px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-icon">🥗</span>
+    <h1>Meal <span>Planner</span></h1>
+  </div>
+  <nav>
+    <button class="nav-btn active" onclick="switchTab('planner')">Planner</button>
+    <button class="nav-btn" onclick="switchTab('shopping')">Shopping List</button>
+    <button class="nav-btn" onclick="switchTab('library')">Meal Library</button>
+  </nav>
+</header>
+
+<!-- PLANNER TAB -->
+<div id="tab-planner" class="tab active">
+  <div class="planner-wrap">
+    <div class="week-nav">
+      <button class="icon-btn" onclick="changeWeek(-1)">&#8592;</button>
+      <span class="week-label" id="week-label"></span>
+      <button class="icon-btn" onclick="changeWeek(1)">&#8594;</button>
+      <button class="btn btn-ghost" style="margin-left:8px;font-size:13px;padding:6px 12px" onclick="goToCurrentWeek()">Today</button>
+    </div>
+    <div class="grid-wrap">
+      <div class="grid" id="planner-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SHOPPING TAB -->
+<div id="tab-shopping" class="tab">
+  <div class="shopping-wrap">
+    <div class="section-header">
+      <h2>Shopping List</h2>
+      <div class="export-group">
+        <button class="btn btn-ghost" onclick="copyShoppingList()">&#128203; Copy</button>
+        <button class="btn btn-primary" onclick="downloadShoppingList()">&#8615; Export .txt</button>
+      </div>
+    </div>
+    <div id="shopping-content"></div>
+  </div>
+</div>
+
+<!-- LIBRARY TAB -->
+<div id="tab-library" class="tab">
+  <div class="library-wrap">
+    <div class="section-header">
+      <h2>Meal Library</h2>
+      <button class="btn btn-primary" onclick="openAddMeal()">+ Add Meal</button>
+    </div>
+    <div class="library-grid" id="library-grid"></div>
+  </div>
+</div>
+
+<!-- PICK MEAL MODAL -->
+<div class="overlay" id="pick-modal" onclick="closeModal('pick-modal', event)">
+  <div class="modal">
+    <h2 id="modal-title">Choose a Meal</h2>
+    <p class="subtitle" id="modal-subtitle"></p>
+    <input class="search-box" type="text" placeholder="Search meals..." id="meal-search" oninput="filterMeals()" />
+    <div class="meal-list" id="meal-list"></div>
+    <div class="add-custom-form hidden" id="add-custom-form">
+      <h3>+ New Meal</h3>
+      <div class="field">
+        <label>Meal Name</label>
+        <input type="text" id="new-meal-name" placeholder="e.g. Avocado Toast" />
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <select id="new-meal-cat" style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;background:var(--bg);outline:none;">
+          <option value="any">Any</option>
+          <option value="breakfast">Breakfast</option>
+          <option value="lunch">Lunch</option>
+          <option value="dinner">Dinner</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Ingredients (one per line, e.g. "2 eggs")</label>
+        <textarea id="new-meal-ings" placeholder="2 eggs&#10;1 avocado&#10;sourdough bread"></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="toggleAddForm()">+ Create New</button>
+      <button class="btn btn-primary hidden" id="save-custom-btn" onclick="saveCustomMeal()">Save Meal</button>
+      <button class="btn btn-ghost" style="margin-left:auto" onclick="closeModal('pick-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MEAL LIBRARY MODAL -->
+<div class="overlay" id="add-meal-modal" onclick="closeModal('add-meal-modal', event)">
+  <div class="modal">
+    <h2>Add Meal to Library</h2>
+    <p class="subtitle">Create a reusable meal with ingredients.</p>
+    <div class="field">
+      <label>Meal Name</label>
+      <input type="text" id="lib-meal-name" placeholder="e.g. Chicken Stir Fry" />
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="lib-meal-cat" style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;background:var(--bg);outline:none;">
+        <option value="any">Any</option>
+        <option value="breakfast">Breakfast</option>
+        <option value="lunch">Lunch</option>
+        <option value="dinner">Dinner</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Ingredients (one per line, e.g. "2 chicken breasts")</label>
+      <textarea id="lib-meal-ings" placeholder="2 chicken breasts&#10;1 tbsp soy sauce&#10;2 garlic cloves&#10;1 bell pepper" style="min-height:100px"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveLibraryMeal()">Save to Library</button>
+      <button class="btn btn-ghost" onclick="closeModal('add-meal-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const MEAL_DB = [
+  { id: 1, name: 'Scrambled Eggs & Toast', cat: 'breakfast', tags: ['quick'], ingredients: [
+    { name: 'eggs', amount: '3', category: 'Dairy & Eggs' },
+    { name: 'sourdough bread', amount: '2 slices', category: 'Bakery' },
+    { name: 'butter', amount: '1 tbsp', category: 'Dairy & Eggs' },
+    { name: 'salt & pepper', amount: 'to taste', category: 'Pantry' },
+  ]},
+  { id: 2, name: 'Avocado Toast', cat: 'breakfast', tags: ['healthy'], ingredients: [
+    { name: 'avocado', amount: '1', category: 'Produce' },
+    { name: 'sourdough bread', amount: '2 slices', category: 'Bakery' },
+    { name: 'lemon', amount: '½', category: 'Produce' },
+    { name: 'red chili flakes', amount: 'pinch', category: 'Pantry' },
+    { name: 'salt', amount: 'to taste', category: 'Pantry' },
+  ]},
+  { id: 3, name: 'Greek Yogurt & Berries', cat: 'breakfast', tags: ['healthy', 'quick'], ingredients: [
+    { name: 'Greek yogurt', amount: '1 cup', category: 'Dairy & Eggs' },
+    { name: 'mixed berries', amount: '½ cup', category: 'Produce' },
+    { name: 'granola', amount: '¼ cup', category: 'Pantry' },
+    { name: 'honey', amount: '1 tbsp', category: 'Pantry' },
+  ]},
+  { id: 4, name: 'Oatmeal with Fruit', cat: 'breakfast', tags: ['healthy'], ingredients: [
+    { name: 'rolled oats', amount: '1 cup', category: 'Pantry' },
+    { name: 'banana', amount: '1', category: 'Produce' },
+    { name: 'milk', amount: '1½ cups', category: 'Dairy & Eggs' },
+    { name: 'cinnamon', amount: '½ tsp', category: 'Pantry' },
+    { name: 'honey', amount: '1 tbsp', category: 'Pantry' },
+  ]},
+  { id: 5, name: 'Pancakes', cat: 'breakfast', tags: ['weekend'], ingredients: [
+    { name: 'all-purpose flour', amount: '1 cup', category: 'Pantry' },
+    { name: 'eggs', amount: '2', category: 'Dairy & Eggs' },
+    { name: 'milk', amount: '¾ cup', category: 'Dairy & Eggs' },
+    { name: 'butter', amount: '2 tbsp', category: 'Dairy & Eggs' },
+    { name: 'maple syrup', amount: 'to serve', category: 'Pantry' },
+    { name: 'baking powder', amount: '2 tsp', category: 'Pantry' },
+  ]},
+  { id: 6, name: 'Caesar Salad', cat: 'lunch', tags: ['healthy'], ingredients: [
+    { name: 'romaine lettuce', amount: '1 head', category: 'Produce' },
+    { name: 'parmesan cheese', amount: '¼ cup', category: 'Dairy & Eggs' },
+    { name: 'croutons', amount: '½ cup', category: 'Bakery' },
+    { name: 'Caesar dressing', amount: '3 tbsp', category: 'Condiments' },
+  ]},
+  { id: 7, name: 'Grilled Chicken Wrap', cat: 'lunch', tags: ['protein'], ingredients: [
+    { name: 'chicken breast', amount: '200g', category: 'Meat & Fish' },
+    { name: 'flour tortilla', amount: '2', category: 'Bakery' },
+    { name: 'lettuce', amount: '1 cup', category: 'Produce' },
+    { name: 'tomato', amount: '1', category: 'Produce' },
+    { name: 'cheddar cheese', amount: '¼ cup', category: 'Dairy & Eggs' },
+    { name: 'sour cream', amount: '2 tbsp', category: 'Dairy & Eggs' },
+  ]},
+  { id: 8, name: 'Tomato Soup & Grilled Cheese', cat: 'lunch', tags: ['comfort'], ingredients: [
+    { name: 'canned tomato soup', amount: '1 can', category: 'Pantry' },
+    { name: 'sourdough bread', amount: '4 slices', category: 'Bakery' },
+    { name: 'cheddar cheese', amount: '4 slices', category: 'Dairy & Eggs' },
+    { name: 'butter', amount: '2 tbsp', category: 'Dairy & Eggs' },
+  ]},
+  { id: 9, name: 'Quinoa Buddha Bowl', cat: 'lunch', tags: ['healthy', 'vegan'], ingredients: [
+    { name: 'quinoa', amount: '1 cup', category: 'Pantry' },
+    { name: 'chickpeas', amount: '1 can', category: 'Pantry' },
+    { name: 'cucumber', amount: '1', category: 'Produce' },
+    { name: 'cherry tomatoes', amount: '1 cup', category: 'Produce' },
+    { name: 'tahini', amount: '2 tbsp', category: 'Pantry' },
+    { name: 'lemon', amount: '1', category: 'Produce' },
+  ]},
+  { id: 10, name: 'BLT Sandwich', cat: 'lunch', tags: ['quick'], ingredients: [
+    { name: 'bacon', amount: '4 strips', category: 'Meat & Fish' },
+    { name: 'sourdough bread', amount: '2 slices', category: 'Bakery' },
+    { name: 'lettuce', amount: '2 leaves', category: 'Produce' },
+    { name: 'tomato', amount: '1', category: 'Produce' },
+    { name: 'mayonnaise', amount: '1 tbsp', category: 'Condiments' },
+  ]},
+  { id: 11, name: 'Spaghetti Bolognese', cat: 'dinner', tags: ['family'], ingredients: [
+    { name: 'spaghetti', amount: '400g', category: 'Pantry' },
+    { name: 'ground beef', amount: '400g', category: 'Meat & Fish' },
+    { name: 'canned crushed tomatoes', amount: '1 can', category: 'Pantry' },
+    { name: 'onion', amount: '1', category: 'Produce' },
+    { name: 'garlic', amount: '3 cloves', category: 'Produce' },
+    { name: 'olive oil', amount: '2 tbsp', category: 'Pantry' },
+    { name: 'parmesan cheese', amount: '¼ cup', category: 'Dairy & Eggs' },
+  ]},
+  { id: 12, name: 'Salmon & Asparagus', cat: 'dinner', tags: ['healthy', 'protein'], ingredients: [
+    { name: 'salmon fillet', amount: '2 pieces', category: 'Meat & Fish' },
+    { name: 'asparagus', amount: '1 bunch', category: 'Produce' },
+    { name: 'lemon', amount: '1', category: 'Produce' },
+    { name: 'olive oil', amount: '2 tbsp', category: 'Pantry' },
+    { name: 'garlic', amount: '2 cloves', category: 'Produce' },
+    { name: 'dill', amount: '1 tbsp', category: 'Produce' },
+  ]},
+  { id: 13, name: 'Chicken Tikka Masala', cat: 'dinner', tags: ['spicy', 'family'], ingredients: [
+    { name: 'chicken breast', amount: '500g', category: 'Meat & Fish' },
+    { name: 'canned tomatoes', amount: '1 can', category: 'Pantry' },
+    { name: 'heavy cream', amount: '½ cup', category: 'Dairy & Eggs' },
+    { name: 'onion', amount: '1', category: 'Produce' },
+    { name: 'garlic', amount: '4 cloves', category: 'Produce' },
+    { name: 'ginger', amount: '1 inch', category: 'Produce' },
+    { name: 'tikka masala spice blend', amount: '2 tbsp', category: 'Pantry' },
+    { name: 'basmati rice', amount: '2 cups', category: 'Pantry' },
+  ]},
+  { id: 14, name: 'Veggie Stir Fry', cat: 'dinner', tags: ['healthy', 'vegan', 'quick'], ingredients: [
+    { name: 'broccoli', amount: '1 head', category: 'Produce' },
+    { name: 'bell peppers', amount: '2', category: 'Produce' },
+    { name: 'snap peas', amount: '1 cup', category: 'Produce' },
+    { name: 'soy sauce', amount: '3 tbsp', category: 'Condiments' },
+    { name: 'sesame oil', amount: '1 tbsp', category: 'Pantry' },
+    { name: 'garlic', amount: '2 cloves', category: 'Produce' },
+    { name: 'ginger', amount: '1 tsp', category: 'Produce' },
+    { name: 'jasmine rice', amount: '2 cups', category: 'Pantry' },
+  ]},
+  { id: 15, name: 'Tacos', cat: 'dinner', tags: ['fun', 'family'], ingredients: [
+    { name: 'ground beef', amount: '400g', category: 'Meat & Fish' },
+    { name: 'taco shells', amount: '8', category: 'Bakery' },
+    { name: 'cheddar cheese', amount: '1 cup', category: 'Dairy & Eggs' },
+    { name: 'lettuce', amount: '1 cup', category: 'Produce' },
+    { name: 'tomato', amount: '2', category: 'Produce' },
+    { name: 'sour cream', amount: '½ cup', category: 'Dairy & Eggs' },
+    { name: 'taco seasoning', amount: '1 packet', category: 'Pantry' },
+    { name: 'salsa', amount: '½ cup', category: 'Condiments' },
+  ]},
+  { id: 16, name: 'Mushroom Risotto', cat: 'dinner', tags: ['vegetarian', 'comfort'], ingredients: [
+    { name: 'arborio rice', amount: '1½ cups', category: 'Pantry' },
+    { name: 'mushrooms', amount: '300g', category: 'Produce' },
+    { name: 'vegetable broth', amount: '4 cups', category: 'Pantry' },
+    { name: 'onion', amount: '1', category: 'Produce' },
+    { name: 'garlic', amount: '2 cloves', category: 'Produce' },
+    { name: 'parmesan cheese', amount: '½ cup', category: 'Dairy & Eggs' },
+    { name: 'white wine', amount: '½ cup', category: 'Pantry' },
+    { name: 'butter', amount: '2 tbsp', category: 'Dairy & Eggs' },
+  ]},
+];
+
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'];
+const CAT_ORDER = ['Produce', 'Meat & Fish', 'Dairy & Eggs', 'Bakery', 'Pantry', 'Condiments'];
+
+// State
+let meals = [...MEAL_DB];
+let nextId = MEAL_DB.length + 1;
+let weekOffset = 0;
+let plan = {}; // key: "dayIndex-mealType" -> meal id
+let checkedItems = new Set();
+let currentPickTarget = null;
+
+// ─── WEEK UTILS ────────────────────────────────────────────────────────────
+
+function getWeekDates(offset = 0) {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1) + offset * 7);
+  return DAYS.map((_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return d;
+  });
+}
+
+function fmtDate(d) {
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function updateWeekLabel() {
+  const dates = getWeekDates(weekOffset);
+  document.getElementById('week-label').textContent =
+    `${fmtDate(dates[0])} – ${fmtDate(dates[6])}`;
+}
+
+function changeWeek(dir) { weekOffset += dir; renderPlanner(); }
+function goToCurrentWeek() { weekOffset = 0; renderPlanner(); }
+
+// ─── PLANNER ───────────────────────────────────────────────────────────────
+
+function renderPlanner() {
+  updateWeekLabel();
+  const dates = getWeekDates(weekOffset);
+  const grid = document.getElementById('planner-grid');
+  grid.innerHTML = '';
+
+  // Top-left corner
+  const corner = document.createElement('div');
+  grid.appendChild(corner);
+
+  // Day headers
+  dates.forEach((d, i) => {
+    const el = document.createElement('div');
+    el.className = 'grid-header';
+    const isToday = d.toDateString() === new Date().toDateString();
+    el.innerHTML = `${DAYS[i]}<br><span style="font-size:15px;font-weight:${isToday?'800':'600'};color:${isToday?'var(--accent)':'var(--text)'}">${d.getDate()}</span>`;
+    grid.appendChild(el);
+  });
+
+  // Rows
+  MEAL_TYPES.forEach(type => {
+    // Row label
+    const label = document.createElement('div');
+    label.className = 'meal-type-label';
+    label.innerHTML = `<span class="dot dot-${type}"></span>${type.charAt(0).toUpperCase()+type.slice(1)}`;
+    grid.appendChild(label);
+
+    // Cells
+    dates.forEach((_, di) => {
+      const key = `${weekOffset}-${di}-${type}`;
+      const meal = plan[key] ? meals.find(m => m.id === plan[key]) : null;
+      const cell = document.createElement('div');
+      cell.className = 'meal-cell' + (meal ? ' has-meal' : '');
+      cell.dataset.key = key;
+      cell.innerHTML = meal
+        ? `<span class="meal-name">${meal.name}</span>
+           <div class="meal-tags">${meal.tags.map(t=>`<span class="meal-tag">${t}</span>`).join('')}</div>
+           <button class="clear-btn" title="Remove" onclick="clearMeal(event,'${key}')">✕</button>`
+        : `<span class="empty-hint">+ Add meal</span>`;
+      cell.addEventListener('click', () => openPickModal(key, type, di));
+      grid.appendChild(cell);
+    });
+  });
+}
+
+function clearMeal(e, key) {
+  e.stopPropagation();
+  delete plan[key];
+  renderPlanner();
+}
+
+// ─── MODAL ────────────────────────────────────────────────────────────────
+
+function openPickModal(key, type, dayIndex) {
+  currentPickTarget = { key, type, dayIndex };
+  const dates = getWeekDates(weekOffset);
+  document.getElementById('modal-title').textContent = `Choose ${type.charAt(0).toUpperCase()+type.slice(1)}`;
+  document.getElementById('modal-subtitle').textContent =
+    `${DAYS[dayIndex]}, ${fmtDate(dates[dayIndex])}`;
+  document.getElementById('meal-search').value = '';
+  document.getElementById('add-custom-form').classList.add('hidden');
+  document.getElementById('save-custom-btn').classList.add('hidden');
+  filterMeals();
+  document.getElementById('pick-modal').classList.add('open');
+}
+
+function filterMeals() {
+  const q = document.getElementById('meal-search').value.toLowerCase();
+  const type = currentPickTarget?.type;
+  const list = meals.filter(m =>
+    (m.cat === type || m.cat === 'any') &&
+    m.name.toLowerCase().includes(q)
+  );
+  const el = document.getElementById('meal-list');
+  el.innerHTML = list.length ? list.map(m => `
+    <div class="meal-option" onclick="selectMeal(${m.id})">
+      <div class="mo-name">${m.name}</div>
+      <div class="mo-meta">${m.ingredients.map(i=>i.name).slice(0,5).join(', ')}${m.ingredients.length>5?'…':''}</div>
+    </div>
+  `).join('') : `<p style="color:var(--text-muted);font-size:14px;padding:8px 0">No meals found. Create one below!</p>`;
+}
+
+function selectMeal(id) {
+  if (!currentPickTarget) return;
+  plan[currentPickTarget.key] = id;
+  closeModal('pick-modal');
+  renderPlanner();
+  renderShopping();
+}
+
+function toggleAddForm() {
+  const form = document.getElementById('add-custom-form');
+  const btn = document.getElementById('save-custom-btn');
+  const hidden = form.classList.toggle('hidden');
+  btn.classList.toggle('hidden', hidden);
+  if (!hidden) {
+    document.getElementById('new-meal-name').focus();
+    document.getElementById('new-meal-cat').value = currentPickTarget?.type || 'any';
+  }
+}
+
+function saveCustomMeal() {
+  const name = document.getElementById('new-meal-name').value.trim();
+  const cat = document.getElementById('new-meal-cat').value;
+  const ingsRaw = document.getElementById('new-meal-ings').value.trim();
+  if (!name) { showToast('Please enter a meal name'); return; }
+  const ingredients = ingsRaw
+    ? ingsRaw.split('\n').filter(l=>l.trim()).map(l => {
+        const parts = l.trim().match(/^([\d¼½¾⅓⅔]+\s*[\w\s]*?)\s+(.+)$/) || [];
+        return { name: l.trim(), amount: '', category: 'Pantry' };
+      })
+    : [];
+  const meal = { id: nextId++, name, cat, tags: [], ingredients };
+  meals.push(meal);
+  if (currentPickTarget) selectMeal(meal.id);
+  document.getElementById('new-meal-name').value = '';
+  document.getElementById('new-meal-ings').value = '';
+  renderLibrary();
+  showToast(`"${name}" added!`);
+}
+
+function closeModal(id, e) {
+  if (e && e.target !== document.getElementById(id)) return;
+  document.getElementById(id).classList.remove('open');
+}
+
+// ─── SHOPPING LIST ────────────────────────────────────────────────────────
+
+function renderShopping() {
+  const el = document.getElementById('shopping-content');
+  const planned = Object.values(plan).filter(Boolean);
+  const plannedMeals = [...new Set(planned)].map(id => meals.find(m => m.id === id)).filter(Boolean);
+
+  if (!plannedMeals.length) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="es-icon">🛒</div>
+      <h3>No meals planned yet</h3>
+      <p>Add meals to your weekly plan to generate a shopping list.</p>
+    </div>`;
+    return;
+  }
+
+  // Aggregate ingredients
+  const ingMap = {};
+  plannedMeals.forEach(meal => {
+    meal.ingredients.forEach(ing => {
+      const key = ing.name.toLowerCase();
+      if (!ingMap[key]) ingMap[key] = { name: ing.name, amounts: [], category: ing.category, sources: [] };
+      ingMap[key].amounts.push(ing.amount);
+      if (!ingMap[key].sources.includes(meal.name)) ingMap[key].sources.push(meal.name);
+    });
+  });
+
+  // Group by category
+  const byCat = {};
+  Object.values(ingMap).forEach(ing => {
+    const cat = ing.category || 'Other';
+    if (!byCat[cat]) byCat[cat] = [];
+    byCat[cat].push(ing);
+  });
+
+  const totalItems = Object.values(ingMap).length;
+  const checkedCount = Object.keys(ingMap).filter(k => checkedItems.has(k)).length;
+
+  let html = `
+    <div class="shopping-summary">
+      <div class="stat"><div class="val">${plannedMeals.length}</div><div class="lbl">Meals planned</div></div>
+      <div class="stat"><div class="val">${totalItems}</div><div class="lbl">Ingredients</div></div>
+      <div class="stat"><div class="val">${checkedCount}/${totalItems}</div><div class="lbl">Checked off</div></div>
+    </div>
+  `;
+
+  const orderedCats = [...CAT_ORDER, ...Object.keys(byCat).filter(c => !CAT_ORDER.includes(c))];
+  orderedCats.filter(c => byCat[c]).forEach(cat => {
+    html += `<div class="category-section">
+      <div class="category-title">${cat}</div>
+      <div class="ingredient-list">
+        ${byCat[cat].map(ing => {
+          const key = ing.name.toLowerCase();
+          const checked = checkedItems.has(key);
+          const amountStr = [...new Set(ing.amounts)].filter(Boolean).join(' + ');
+          return `<div class="ingredient-item ${checked?'checked':''}" onclick="toggleCheck('${key}')">
+            <div class="check">${checked?'✓':''}</div>
+            <span class="ing-name">${ing.name}</span>
+            ${amountStr ? `<span class="ing-amount">${amountStr}</span>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  });
+
+  el.innerHTML = html;
+}
+
+function toggleCheck(key) {
+  if (checkedItems.has(key)) checkedItems.delete(key);
+  else checkedItems.add(key);
+  renderShopping();
+}
+
+function getShoppingText() {
+  const planned = Object.values(plan).filter(Boolean);
+  const plannedMeals = [...new Set(planned)].map(id => meals.find(m => m.id === id)).filter(Boolean);
+  if (!plannedMeals.length) return '';
+
+  const ingMap = {};
+  plannedMeals.forEach(meal => {
+    meal.ingredients.forEach(ing => {
+      const key = ing.name.toLowerCase();
+      if (!ingMap[key]) ingMap[key] = { name: ing.name, amounts: [], category: ing.category };
+      ingMap[key].amounts.push(ing.amount);
+    });
+  });
+
+  const byCat = {};
+  Object.values(ingMap).forEach(ing => {
+    if (!byCat[ing.category]) byCat[ing.category] = [];
+    byCat[ing.category].push(ing);
+  });
+
+  const dates = getWeekDates(weekOffset);
+  let txt = `SHOPPING LIST — Week of ${fmtDate(dates[0])}\n`;
+  txt += `Generated ${new Date().toLocaleDateString()}\n\n`;
+  txt += `PLANNED MEALS\n${'-'.repeat(30)}\n`;
+  plannedMeals.forEach(m => txt += `• ${m.name}\n`);
+  txt += `\nINGREDIENTS\n${'-'.repeat(30)}\n`;
+
+  const orderedCats = [...CAT_ORDER, ...Object.keys(byCat).filter(c => !CAT_ORDER.includes(c))];
+  orderedCats.filter(c => byCat[c]).forEach(cat => {
+    txt += `\n[${cat.toUpperCase()}]\n`;
+    byCat[cat].forEach(ing => {
+      const amountStr = [...new Set(ing.amounts)].filter(Boolean).join(' + ');
+      txt += `  □ ${ing.name}${amountStr ? ' — ' + amountStr : ''}\n`;
+    });
+  });
+  return txt;
+}
+
+function downloadShoppingList() {
+  const txt = getShoppingText();
+  if (!txt) { showToast('No meals planned yet!'); return; }
+  const blob = new Blob([txt], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'shopping-list.txt';
+  a.click();
+  showToast('Shopping list downloaded!');
+}
+
+function copyShoppingList() {
+  const txt = getShoppingText();
+  if (!txt) { showToast('No meals planned yet!'); return; }
+  navigator.clipboard.writeText(txt).then(() => showToast('Copied to clipboard!'));
+}
+
+// ─── LIBRARY ──────────────────────────────────────────────────────────────
+
+function renderLibrary() {
+  const grid = document.getElementById('library-grid');
+  grid.innerHTML = meals.map(m => `
+    <div class="library-card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <div class="lc-name">${m.name}</div>
+        <span class="tag tag-${m.cat}">${m.cat}</span>
+      </div>
+      <div class="lc-ings">${m.ingredients.map(i => i.amount ? `${i.amount} ${i.name}` : i.name).join(', ')}</div>
+      ${m.id > MEAL_DB.length ? `<div class="lc-actions"><button class="btn btn-ghost" style="font-size:12px;padding:5px 10px" onclick="deleteMeal(${m.id})">Remove</button></div>` : ''}
+    </div>
+  `).join('');
+}
+
+function openAddMeal() {
+  document.getElementById('lib-meal-name').value = '';
+  document.getElementById('lib-meal-ings').value = '';
+  document.getElementById('add-meal-modal').classList.add('open');
+}
+
+function saveLibraryMeal() {
+  const name = document.getElementById('lib-meal-name').value.trim();
+  const cat = document.getElementById('lib-meal-cat').value;
+  const ingsRaw = document.getElementById('lib-meal-ings').value.trim();
+  if (!name) { showToast('Please enter a meal name'); return; }
+  const ingredients = ingsRaw
+    ? ingsRaw.split('\n').filter(l=>l.trim()).map(l => ({ name: l.trim(), amount: '', category: 'Pantry' }))
+    : [];
+  meals.push({ id: nextId++, name, cat, tags: [], ingredients });
+  closeModal('add-meal-modal');
+  renderLibrary();
+  showToast(`"${name}" added to library!`);
+}
+
+function deleteMeal(id) {
+  meals = meals.filter(m => m.id !== id);
+  Object.keys(plan).forEach(k => { if (plan[k] === id) delete plan[k]; });
+  renderLibrary();
+  renderPlanner();
+  renderShopping();
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  const btns = document.querySelectorAll('.nav-btn');
+  const tabNames = ['planner', 'shopping', 'library'];
+  btns[tabNames.indexOf(name)].classList.add('active');
+  if (name === 'shopping') renderShopping();
+  if (name === 'library') renderLibrary();
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── SEED PLAN ────────────────────────────────────────────────────────────
+
+// Pre-populate current week with sample meals
+const seedPlan = {
+  '0-0-breakfast': 1, '0-0-lunch': 6,  '0-0-dinner': 11,
+  '0-1-breakfast': 3, '0-1-lunch': 7,  '0-1-dinner': 12,
+  '0-2-breakfast': 4, '0-2-lunch': 9,  '0-2-dinner': 14,
+  '0-3-breakfast': 2, '0-3-lunch': 8,  '0-3-dinner': 13,
+  '0-4-breakfast': 1, '0-4-lunch': 10, '0-4-dinner': 15,
+  '0-5-breakfast': 5, '0-5-lunch': 6,  '0-5-dinner': 16,
+  '0-6-breakfast': 4, '0-6-lunch': 9,  '0-6-dinner': 11,
+};
+Object.assign(plan, seedPlan);
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+
+renderPlanner();
+renderLibrary();
+</script>
+</body>
+</html>
